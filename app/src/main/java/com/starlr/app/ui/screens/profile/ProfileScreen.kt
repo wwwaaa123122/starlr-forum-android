@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -333,6 +332,30 @@ fun ProfileScreen(
                                 },
                             ),
                     )
+                    // 头像放进背景图内部（底部左侧），不再悬挂到背景图外
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .padding(start = 16.dp, bottom = 12.dp)
+                            .size(90.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.background, CircleShape)
+                            .padding(3.dp)
+                            .then(
+                                if (avatarFull != null) {
+                                    Modifier.clickable { viewerUrl = avatarFull }
+                                } else {
+                                    Modifier
+                                },
+                            ),
+                    ) {
+                        Avatar(
+                            url = avatarFull,
+                            name = user?.username ?: "用",
+                            size = 84.dp,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
                     Row(
                         modifier = Modifier
                             .align(Alignment.TopStart)
@@ -385,27 +408,10 @@ fun ProfileScreen(
                 }
             }
 
-            // 头像叠压背景图下缘（圆形） + 基本信息
+            // 基本信息（头像已在背景图内部）
             item {
                 Column(Modifier.padding(horizontal = 16.dp)) {
-                    Box(Modifier.offset(y = (-36).dp)) {
-                        Avatar(
-                            url = avatarFull,
-                            name = user?.username ?: "用",
-                            size = 84.dp,
-                            modifier = Modifier
-                                .then(
-                                    if (avatarFull != null) {
-                                        Modifier.clickable { viewerUrl = avatarFull }
-                                    } else {
-                                        Modifier
-                                    },
-                                )
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.background, CircleShape)
-                                .padding(3.dp),
-                        )
-                    }
+                    Spacer(Modifier.height(12.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(
