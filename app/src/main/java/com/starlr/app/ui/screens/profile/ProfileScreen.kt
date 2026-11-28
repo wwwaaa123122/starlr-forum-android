@@ -3,6 +3,7 @@ package com.starlr.app.ui.screens.profile
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -12,18 +13,23 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.BookmarkBorder
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.TabRowDefaults
@@ -284,6 +290,8 @@ fun ProfileScreen(
     val tabLabels = listOf("帖子", "回复", "喜欢")
     var tabLabel by rememberSaveable { mutableStateOf("帖子") }
     val tab = tabLabels.indexOf(tabLabel).coerceAtLeast(0)
+    // 背景图/头像点击放大：state 必须放在任何提前 return 之前（hooks 顺序）
+    var viewerUrl by remember { mutableStateOf<String?>(null) }
 
     val target = username ?: session.user?.username
     LaunchedEffect(target) { vm.bind(username) }
@@ -304,22 +312,32 @@ fun ProfileScreen(
     }
 
     val user = state.user
+    val baseUrl = com.starlr.app.ui.BuildConfigAware.baseUrl
+    val backgroundFull = com.starlr.app.ui.components.mediaUrl(user?.backgroundUrl, baseUrl)
+    val avatarFull = com.starlr.app.ui.components.avatarUrl(user?.avatarUrl, user?.uid, baseUrl)
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         LazyColumn(Modifier.fillMaxSize()) {
             // 沉浸式背景图头部 + 操作按钮
             item {
                 Box {
                     com.starlr.app.ui.components.ProfileBanner(
-                        backgroundUrl = com.starlr.app.ui.components.mediaUrl(
-                            user?.backgroundUrl,
-                            com.starlr.app.ui.BuildConfigAware.baseUrl,
-                        ),
-                        modifier = Modifier.fillMaxWidth().height(180.dp),
+                        backgroundUrl = backgroundFull,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(180.dp)
+                            .then(
+                                if (backgroundFull != null) {
+                                    Modifier.clickable { viewerUrl = backgroundFull }
+                                } else {
+                                    Modifier
+                                },
+                            ),
                     )
                     Row(
                         modifier = Modifier
                             .align(Alignment.TopStart)
-                            .padding(4.dp),
+                            .statusBarsPadding()
+                            .padding(horizontal = 12.dp, vertical = 4.dp),
                     ) {
                         if (onBack != null) {
                             IconButton(
@@ -334,7 +352,12 @@ fun ProfileScreen(
                         }
                     }
                     if (username == null) {
-                        Row(modifier = Modifier.align(Alignment.TopEnd)) {
+                        Row(
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .statusBarsPadding()
+                                .padding(horizontal = 12.dp, vertical = 4.dp),
+                        ) {
                             IconButton(
                                 onClick = onBookmarks,
                                 modifier = Modifier.background(
@@ -367,55 +390,89 @@ fun ProfileScreen(
                 Column(Modifier.padding(horizontal = 16.dp)) {
                     Box(Modifier.offset(y = (-36).dp)) {
                         Avatar(
-                            url = com.starlr.app.ui.components.avatarUrl(
-                                user?.avatarUrl,
-                                user?.uid,
-                                com.starlr.app.ui.BuildConfigAware.baseUrl,
-                            ),
+                            url = avatarFull,
                             name = user?.username ?: "用",
                             size = 84.dp,
                             modifier = Modifier
+                                .then(
+                                    if (avatarFull != null) {
+                                        Modifier.clickable { viewerUrl = avatarFull }
+                                    } else {
+                                        Modifier
+                                    },
+                                )
                                 .clip(CircleShape)
                                 .background(MaterialTheme.colorScheme.background, CircleShape)
                                 .padding(3.dp),
                         )
                     }
-                    Text(
-                        user?.nickname?.takeIf { it.isNotBlank() } ?: user?.username ?: "",
-                        fontSize = 22.sp,
-                        fontWeight = FontWeight.Black,
-                    )
-                    Text(
-                        "@${user?.username}",
-                        fontSize = 14.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    user?.bio?.takeIf { it.isNotBlank() }?.let {
-                        Text(it, fontSize = 14.sp, lineHeight = 20.sp)
-                        Spacer(Modifier.height(8.dp))
-                    }
-                    // 统计：UID / 加入 / 帖子 / 回复
-                    Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(18.dp)) {
-                        Text("UID ${user?.uid ?: "—"}", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        user?.createdAt?.let {
-                            Text("加入于 ${joinedMonth(it)}", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                user?.nickname?.takeIf { it.isNotBlank() } ?: user?.username ?: "",
+                                fontSize = 22.sp,
+                                fontWeight = FontWeight.Black,
+                                maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                "@${user?.username}",
+                                fontSize = 14.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                            )
+                        }
+                        if (username == null) {
+                            OutlinedButton(
+                                onClick = onSettings,
+                                shape = RoundedCornerShape(999.dp),
+                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                            ) {
+                                Icon(Icons.Filled.Edit, contentDescription = null, modifier = Modifier.size(15.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text("编辑资料", fontSize = 13.sp)
+                            }
                         }
                     }
                     Spacer(Modifier.height(6.dp))
-                    Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(18.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("${user?.postCount ?: 0}", fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                            Spacer(Modifier.width(4.dp))
-                            Text("帖子", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("${user?.replyCount ?: 0}", fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                            Spacer(Modifier.width(4.dp))
-                            Text("回复", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
+                    Text(
+                        buildString {
+                            append("UID ${user?.uid ?: "—"}")
+                            user?.createdAt?.let { append(" · 加入于 ${joinedMonth(it)}") }
+                        },
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        user?.bio?.takeIf { it.isNotBlank() }
+                            ?: if (username == null) "还没有填写简介" else "暂无简介",
+                        fontSize = 14.sp,
+                        lineHeight = 20.sp,
+                        color = if (user?.bio.isNullOrBlank()) {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                        },
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    // 统计卡片：帖子 / 回复 / 加入，填掉头像下方的空白，同时保留原信息
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
+                            .padding(vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        ProfileStat("帖子", "${user?.postCount ?: 0}", Modifier.weight(1f))
+                        VerticalDivider(Modifier.height(28.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                        ProfileStat("回复", "${user?.replyCount ?: 0}", Modifier.weight(1f))
+                        VerticalDivider(Modifier.height(28.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                        ProfileStat("加入", joinedMonth(user?.createdAt).ifBlank { "—" }, Modifier.weight(1f))
                     }
-                    Spacer(Modifier.height(4.dp))
+                    Spacer(Modifier.height(8.dp))
                 }
             }
 
@@ -554,6 +611,24 @@ fun ProfileScreen(
                 }
             }
         }
+    }
+
+    viewerUrl?.let { url ->
+        com.starlr.app.ui.components.ImageViewerDialog(
+            images = listOf(url),
+            initialIndex = 0,
+            onDismiss = { viewerUrl = null },
+        )
+    }
+}
+
+/** 主页统计项：数值 + 标签 */
+@Composable
+private fun ProfileStat(label: String, value: String, modifier: Modifier = Modifier) {
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(value, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(2.dp))
+        Text(label, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

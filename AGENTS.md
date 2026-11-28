@@ -15,7 +15,7 @@ cd mobile-x && ./gradlew :app:assembleRelease   # 产物 app/build/outputs/apk/r
 ```
 
 - 签名：`keystore/starlr-release.jks` + `keystore.properties`（**已提交**，仓库私有；密码别写进文档）。
-- 版本：`app/build.gradle.kts` 的 `versionCode`（递增整数）/ `versionName`；当前 v0.1.29 (30)。
+- 版本：`app/build.gradle.kts` 的 `versionCode`（递增整数）/ `versionName`；当前 v0.1.30 (31)。
 
 ## API 约定
 
@@ -42,6 +42,7 @@ app/src/main/java/com/starlr/app/
     profile/ login/ settings/ SessionViewModel.kt
   MainActivity.kt  StarlrApp.kt（导航 + 主题）
   TurnstileActivity.kt / TurnstilePage.kt  应用内 Turnstile（WebView + 内置 assets/turnstile.html）
+  ui/components/ImageViewer.kt             全屏图片查看器（缩放/切换/分享/另存为）
   AuthBridgeActivity.kt                    旧 app-auth 桥接页（保留，新登录不再使用）
 ```
 

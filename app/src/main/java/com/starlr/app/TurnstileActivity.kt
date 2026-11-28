@@ -17,9 +17,13 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Icon
@@ -83,7 +87,10 @@ class TurnstileActivity : ComponentActivity() {
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     Column(modifier = Modifier.fillMaxSize()) {
                         Row(
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .statusBarsPadding()
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             IconButton(onClick = { cancel() }) {
@@ -93,6 +100,7 @@ class TurnstileActivity : ComponentActivity() {
                                     tint = MaterialTheme.colorScheme.onSurface,
                                 )
                             }
+                            Spacer(Modifier.width(4.dp))
                             Text(
                                 "安全验证",
                                 fontSize = 16.sp,
@@ -100,6 +108,7 @@ class TurnstileActivity : ComponentActivity() {
                                 color = MaterialTheme.colorScheme.onSurface,
                             )
                         }
+                        Spacer(Modifier.height(4.dp))
 
                         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                             val template = remember {

@@ -1,6 +1,7 @@
 package com.starlr.app.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,7 +18,11 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
@@ -42,6 +47,13 @@ private data class Line(val type: Type, val text: String, val level: Int = 0, va
 }
 
 private val imageRegex = Regex("^!\\[[^\\]]*\\]\\(([^\\s)]+)(?:\\s+\"[^\"]*\")?\\)$")
+
+/** 把 Markdown 中的图片地址转成可加载的绝对地址（站内相对路径拼当前服务器） */
+private fun fullImageUrl(raw: String): String {
+    if (raw.startsWith("http://") || raw.startsWith("https://")) return raw
+    val base = com.starlr.app.ui.BuildConfigAware.baseUrl.trimEnd('/')
+    return base + (if (raw.startsWith("/")) raw else "/$raw")
+}
 
 private fun parseMarkdown(src: String): List<Line> {
     val lines = mutableListOf<Line>()
@@ -121,6 +133,8 @@ private inline fun androidx.compose.ui.text.AnnotatedString.Builder.withStyle(
 @Composable
 fun MarkdownText(content: String, compact: Boolean = false, maxLines: Int = Int.MAX_VALUE) {
     val lines = remember(content) { parseMarkdown(content) }
+    val imageUrls = remember(lines) { lines.mapNotNull { it.imageUrl }.map(::fullImageUrl) }
+    var viewerIndex by remember { mutableIntStateOf(-1) }
     val codeBg = MaterialTheme.colorScheme.surfaceVariant
     val bodySize = if (compact) 14.sp else 15.sp
     val bodyLine = if (compact) 20.sp else 23.sp
@@ -145,16 +159,16 @@ fun MarkdownText(content: String, compact: Boolean = false, maxLines: Int = Int.
                     rendered += 1
                 }
                 Line.Type.IMAGE -> {
-                    val raw = line.imageUrl.orEmpty()
-                    val full = if (raw.startsWith("http")) raw
-                    else com.starlr.app.ui.BuildConfigAware.baseUrl.trimEnd('/') + (if (raw.startsWith("/")) raw else "/$raw")
+                    val full = fullImageUrl(line.imageUrl.orEmpty())
+                    val index = imageUrls.indexOf(full)
                     coil.compose.AsyncImage(
                         model = full,
-                        contentDescription = "帖子图片",
+                        contentDescription = "帖子图片，点击放大",
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(max = 420.dp)
-                            .clip(RoundedCornerShape(12.dp)),
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable { if (index >= 0) viewerIndex = index },
                     )
                     rendered += 1
                 }
@@ -214,5 +228,13 @@ fun MarkdownText(content: String, compact: Boolean = false, maxLines: Int = Int.
                 }
             }
         }
+    }
+
+    if (viewerIndex in imageUrls.indices) {
+        ImageViewerDialog(
+            images = imageUrls,
+            initialIndex = viewerIndex,
+            onDismiss = { viewerIndex = -1 },
+        )
     }
 }

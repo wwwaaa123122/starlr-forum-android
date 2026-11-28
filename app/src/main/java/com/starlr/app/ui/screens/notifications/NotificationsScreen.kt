@@ -154,7 +154,7 @@ fun NotificationsScreen(
         ) {
             EmptyGlyph("🔔")
             Spacer(Modifier.height(12.dp))
-            Text("登录后查看你的星光通知", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("登录后查看通知", color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(16.dp))
             TextButton(onClick = onLogin) { Text("去登录") }
         }
@@ -203,7 +203,7 @@ fun NotificationsScreen(
                         EmptyGlyph("✦")
                         Spacer(Modifier.height(12.dp))
                         Text(
-                            state.error ?: "还没有通知，当有人与你互动时星光会在这里闪烁",
+                            state.error ?: "暂无通知",
                             color = if (state.error != null) MaterialTheme.colorScheme.error
                             else MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
