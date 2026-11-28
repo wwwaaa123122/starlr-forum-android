@@ -15,12 +15,18 @@ cd mobile-x && ./gradlew :app:assembleRelease   # 产物 app/build/outputs/apk/r
 ```
 
 - 签名：`keystore/starlr-release.jks` + `keystore.properties`（**已提交**，仓库私有；密码别写进文档）。
-- 版本：`app/build.gradle.kts` 的 `versionCode`（递增整数）/ `versionName`；当前 v0.1.10 (11)。
+- 版本：`app/build.gradle.kts` 的 `versionCode`（递增整数）/ `versionName`；当前 v0.1.28 (29)。
 
 ## API 约定
 
 - Base URL：`BuildConfig.API_BASE_URL` — release `https://starlr.tech/`（主站单域名，头像等相对路径自动同域），debug `http://10.0.2.2:8787/`（模拟器回环）。运行时可在设置页覆盖（`ServerConfig`，OkHttp 拦截器按当前地址重写请求）。
-- 人机验证：生产登录/注册走**浏览器 SSO + 凭据预交接（preauth）**——App 先调 `app-login/prepare` 在应用内校验账号密码换一次性 preauth（不发会话，复用登录 IP+单账号双重限流），再跳浏览器打开 `<APP_AUTH_BASE_URL>/app-auth?preauth=…`（release = `https://starlr.tech`）（frontend-x/public/app-auth.html），网页只做 Turnstile 人机验证（**无需重输密码**），后端 `app-login/confirm` 消费 preauth 签发一次性 ticket（120s、单次、哈希存储、绑定 origin+challenge），经 `starlr://auth?ticket=&challenge=` 深链回跳，App 调 `site-login/redeem` 由**当前服务器自签** JWT。验证页在**应用内 WebView 打开**（`AuthBridgeActivity`：JS + DOM storage + 标准 UA；回跳 URL 由 WebViewClient 截获并在应用内直接兑换会话，不依赖 intent 唤起）。历史教训：0.1.3–0.1.6 裸 WebView 承载完整登录表单崩过（构造时机问题）；0.1.7–0.1.10 跳外部浏览器/Custom Tabs，但 Turnstile 服务端校验在 Custom Tabs 下反复失败；现 prepare 失败（旧后端 404）时仍用 Custom Tabs 兜底打开网页表单。旧后端无 prepare（404）时 App 自动退回网页表单登录；注册的建号与验证邮件在 confirm 步完成（KV 不存明文密码）。`/api/config` 无 siteKey（本地 dev）时仍走表单直登。改动桥接页后需重新构建部署 frontend-x。
+- 人机验证（2026-11-28 起）：**应用内嵌 Turnstile**——登录页从 `/api/config` 取 `turnstileSiteKey`，点击登录/注册后打开 `TurnstileActivity`：WebView 加载 APK 内置 `assets/turnstile.html`，用 `loadDataWithBaseURL(站点 origin)` 保持文档 origin 与 sitekey 域名一致；token 经 JS 接口（`StarlrBridge.onToken`，失败时自定义 scheme）回传，随后**直接调** `/api/auth/login` 或 `/api/auth/register`（携带 `turnstileToken`）。**不再依赖远端 `/app-auth` 桥接页**——该页曾因站点 CSP（`script-src` 无 `unsafe-inline`）拦截内联脚本而整页失效，导致登录卡在「正在加载…」。
+  - 兜底（SSO）：内嵌验证不可用（WebView 被限制 / sitekey 域名未授权 / 网络阻断）时，登录页露出「改用网页登录（SSO）」——Custom Tabs 打开 `app-auth?mode=login|register`，网页完成 Turnstile 后经 `starlr://auth` 深链回传 ticket，`MainActivity` 调 `site-login/redeem` 兑换。
+  - 旧流程 `app-login/prepare` + `AuthBridgeActivity` 保留（兼容旧后端/参考），新登录不再使用；`AuthBridgeActivity` 暂不删除。
+  - 站点未配置 sitekey（本地 dev / 旧后端）时直接无验证登录；若服务端仍要求验证会返回 `TURNSTILE_FAILED`，App 会补拉配置并提示重试。
+  - 密码只存内存（`remember` 而非 `rememberSaveable`），不写入 saved state。
+  - Turnstile WebView 要求：JS、DOM storage、第三方 Cookie、会话内 UA 一致（`TurnstileActivity` 已配置，并去掉 `; wv)` 标记）。改 `assets/turnstile.html` / `TurnstilePage` 后需回归登录。
+
 - Bearer 认证：`AuthInterceptor` 注入；401 由 `TokenAuthenticator` 单飞刷新重试；token 存 `TokenStore`（DataStore）。
 - 请求模型：`data/ApiModels.kt`。**后端新增字段一律 `@JsonNames` 补充 + 可空默认值**，保持旧 APK 可用。
 - 错误转换统一 `toApiError(Throwable)`（区分 DNS/超时/SSL/连接拒绝/HTTP 状态并写 logcat），UI 层只消费 message（中文，来自后端）。
@@ -35,6 +41,8 @@ app/src/main/java/com/starlr/app/
     home/ explore/ detail/ compose(发帖) bookmarks notifications/
     profile/ login/ settings/ SessionViewModel.kt
   MainActivity.kt  StarlrApp.kt（导航 + 主题）
+  TurnstileActivity.kt / TurnstilePage.kt  应用内 Turnstile（WebView + 内置 assets/turnstile.html）
+  AuthBridgeActivity.kt                    旧 app-auth 桥接页（保留，新登录不再使用）
 ```
 
 ## 界面约定

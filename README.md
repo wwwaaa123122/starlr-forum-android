@@ -17,6 +17,8 @@
 
 认证：`AuthInterceptor` 注入 Bearer；401 时 `TokenAuthenticator` 用 refreshToken 换新并重试一次（TOKEN_REPLAY/失败自动清会话回到游客态）。
 
+登录/注册：应用内嵌 Cloudflare Turnstile（`TurnstileActivity` + APK 内置 `assets/turnstile.html`，以站点 origin 加载），密码只在应用内输入一次，token 直接随 `/api/auth/login|register` 提交；若内嵌验证不可用，登录页提供「网页登录（SSO）」兜底（浏览器完成验证后经一次性 ticket 回跳）。
+
 ## 技术栈
 
 - Kotlin 2.0 + Jetpack Compose（BOM）+ Material 3 + Navigation Compose

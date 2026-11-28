@@ -83,6 +83,8 @@ class StarlrRepository(
         .build()
         .create(StarlrApi::class.java)
 
+    /** 当前服务器站点根（Turnstile 内嵌页的 base URL；sitekey 属于这个站点） */
+    val serverOrigin: String get() = serverConfig.current.trimEnd('/')
     /** 浏览器登录桥接页源/URL：跟随当前配置的服务器地址（自部署无需改代码） */
     val appSsoOrigin: String get() = ServerConfig.appSsoOrigin(serverConfig.current)
     val appAuthUrl: String get() = ServerConfig.appAuthUrl(serverConfig.current)

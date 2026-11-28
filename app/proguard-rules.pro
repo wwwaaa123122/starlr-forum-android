@@ -16,3 +16,8 @@
 -dontwarn okhttp3.**
 -dontwarn okio.**
 -dontwarn retrofit2.**
+
+# WebView JS 接口（Turnstile token 回传）：R8 不能移除/改名 @JavascriptInterface 方法
+-keepclassmembers class * {
+    @android.webkit.JavascriptInterface <methods>;
+}

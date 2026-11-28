@@ -36,5 +36,12 @@
             android:exported="false"
             android:screenOrientation="portrait"
             android:theme="@style/Theme.Starlr" />
+
+        <!-- 应用内 Turnstile 人机验证（WebView 加载 APK 内置页面，token 回传后直接调登录接口） -->
+        <activity
+            android:name=".TurnstileActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.Starlr" />
     </application>
 </manifest>

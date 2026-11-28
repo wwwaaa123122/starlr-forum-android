@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>人机验证</title>
+  <style>
+    html, body { margin: 0; padding: 0; background: transparent; }
+    body {
+      min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .wrap { width: 100%; max-width: 380px; padding: 24px 20px 32px; text-align: center; }
+    #widget { display: flex; justify-content: center; min-height: 70px; }
+    #status { margin: 14px 0 0; font-size: 13px; line-height: 1.6; color: #8b93a7; white-space: pre-wrap; }
+    #status.err { color: #ff6b6b; }
+    #retry {
+      display: none; margin: 16px auto 0; padding: 10px 22px; border: 0; border-radius: 999px;
+      background: #1d9bf0; color: #fff; font-size: 14px; font-weight: 700;
+    }
+    #retry.show { display: inline-block; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div id="widget"></div>
+  <p id="status">正在加载人机验证…</p>
+  <button id="retry" type="button">重试</button>
+</div>
+<script>
+  (function () {
+    'use strict';
+    var SITE_KEY = "__SITE_KEY__";
+    var statusEl = document.getElementById('status');
+    var retryEl = document.getElementById('retry');
+    var widgetId = null;
+    var finished = false;
+
+    function say(text, isError) {
+      statusEl.textContent = text;
+      statusEl.className = isError ? 'err' : '';
+    }
+    function showRetry(show) {
+      retryEl.className = show ? 'show' : '';
+    }
+    function deliver(token) {
+      // 首选 JS 接口（Activity 内注入，token 直接回传，不依赖 URL scheme 行为）
+      try {
+        if (window.StarlrBridge && typeof window.StarlrBridge.onToken === 'function') {
+          window.StarlrBridge.onToken(token);
+          return;
+        }
+      } catch (e) { /* 接口不可用时走自定义 scheme */ }
+      window.location.href = 'starlr-turnstile://token?value=' + encodeURIComponent(token);
+    }
+    function onToken(token) {
+      if (finished) return;
+      finished = true;
+      say('验证通过，正在登录…');
+      deliver(token);
+    }
+    function onFailure(code) {
+      say('人机验证失败（' + code + '），请重试', true);
+      showRetry(true);
+    }
+    window.onTurnstileLoad = function () {
+      try {
+        widgetId = window.turnstile.render('#widget', {
+          sitekey: SITE_KEY,
+          theme: 'auto',
+          language: 'zh-cn',
+          callback: onToken,
+          'error-callback': function (code) { onFailure(code || 'unknown'); },
+          'expired-callback': function () {
+            finished = false;
+            say('验证已过期，请重新验证', true);
+            if (widgetId && window.turnstile) window.turnstile.reset(widgetId);
+          },
+          'timeout-callback': function () {
+            say('验证超时，请重试', true);
+            if (widgetId && window.turnstile) window.turnstile.reset(widgetId);
+          }
+        });
+        say('请完成下方验证');
+      } catch (e) {
+        onFailure('init');
+      }
+    };
+    retryEl.addEventListener('click', function () {
+      showRetry(false);
+      finished = false;
+      if (window.turnstile && widgetId) {
+        window.turnstile.reset(widgetId);
+        say('请完成下方验证');
+      } else {
+        loadScript();
+      }
+    });
+    function loadScript() {
+      var script = document.createElement('script');
+      script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onTurnstileLoad&render=explicit';
+      script.async = true;
+      script.onerror = function () {
+        say('无法加载人机验证脚本，请检查网络后重试', true);
+        showRetry(true);
+      };
+      document.head.appendChild(script);
+    }
+    loadScript();
+    setTimeout(function () {
+      if (!window.turnstile) {
+        say('人机验证加载超时，请检查网络后重试', true);
+        showRetry(true);
+      }
+    }, 15000);
+  })();
+</script>
+</body>
+</html>
