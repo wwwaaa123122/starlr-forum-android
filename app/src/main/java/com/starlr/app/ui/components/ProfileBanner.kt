@@ -7,16 +7,18 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.draw.blur
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.starlr.app.ui.theme.SlBrand
 
+/**
+ * 主页背景横幅：
+ * - 展示时按容器自动裁剪铺满（ContentScale.Crop），保证横幅视觉完整；
+ * - 点击背景图时由 ProfileScreen 打开全屏查看器，查看的是上传的原始尺寸原图。
+ * - 上传端始终传原图，不做裁剪。
+ */
 @Composable
 fun ProfileBanner(
     backgroundUrl: String?,
@@ -31,26 +33,15 @@ fun ProfileBanner(
         ),
     ) {
         if (backgroundUrl != null) {
-            val request = ImageRequest.Builder(LocalContext.current)
-                .data(backgroundUrl)
-                .crossfade(true)
-                .build()
-            // 底层：裁切铺满，作为两侧留白的氛围底色（不参与内容展示）
             AsyncImage(
-                model = request,
-                contentDescription = null,
-                modifier = Modifier.matchParentSize().blur(18.dp).graphicsLayer { alpha = 0.35f },
-                contentScale = ContentScale.Crop,
-            )
-            // 上层：完整显示上传的原图，不裁切（背景图上传保持原图，不预先裁剪）
-            AsyncImage(
-                model = request,
+                model = ImageRequest.Builder(LocalContext.current)
+                    .data(backgroundUrl)
+                    .crossfade(true)
+                    .build(),
                 contentDescription = "主页背景图",
                 modifier = Modifier.matchParentSize(),
-                contentScale = ContentScale.Fit,
+                contentScale = ContentScale.Crop,
             )
-            // 轻微压暗，保证返回/设置按钮在浅色图片上也清晰
-            Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.15f)))
         }
         content()
     }
