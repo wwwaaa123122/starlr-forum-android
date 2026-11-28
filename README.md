@@ -53,11 +53,12 @@ mobile-x/
 1. Android Studio（Ladybug+）打开 `mobile-x/`，等待 Gradle Sync（AGP 8.5 / compileSdk 35）。
 2. 启动本地后端：仓库根目录 `pnpm --filter backend dev`（Worker @ :8787）。
 3. 模拟器运行 app —— 已配置访问宿主机 `http://10.0.2.2:8787/`（明文白名单仅限本机调试）。
-4. 连接真机/发布：release 基址为 `https://i.182030.xyz/`（纯 API Worker 直连，见 `app/build.gradle.kts`）。
+4. 连接真机/发布：release 基址为 `https://starlr.tech/`（主站单域名，见 `app/build.gradle.kts`）。
 
 ## 下载安装
 
-- 仓库内置最新签名包：`apk/starlr-x-v0.1.28-release.apk`（约 2MB，minSdk 26 / targetSdk 35，已用 `keystore/` 密钥签名）
+- 仓库内置最新签名包：`apk/starlr-x-v0.1.29-release.apk`（约 2.5MB，minSdk 26 / targetSdk 35，已用 `keystore/` 密钥签名）
+- v0.1.29：登录/注册改为**应用内嵌 Turnstile**（WebView 加载 APK 内置页面，密码只输一次，token 直接随 `/api/auth/login|register` 提交），不再依赖远端 `app-auth` 桥接页（其内联脚本被站点 CSP 拦截导致登录卡住）；保留「网页登录（SSO）」兜底；修复网页表单登录读取 `accessToken` 字段
 - v0.1.28：修复详情页编辑入口权限不一致（编辑仅对作者可见，移除管理员/版主误入口，与后端「只能编辑自己的内容」一致）；release 包关闭 HTTP 日志输出
 - v0.1.27：API 基址切换主站单域名 `starlr.tech`（API、头像资源与登录桥接页同源）；个人主页两级缓存——进程内内存缓存 + 持久化磁盘缓存（重启后资料/帖子/回复/喜欢第一页秒开，后台静默刷新覆盖），登出/切换账号/会话失效自动清空；图片磁盘缓存 64MB（头像/背景/帖子图重启后秒开；换头像自动失效旧缓存）
 - v0.1.25：新增举报处理页（版主/管理员）——通知页点「收到新的举报」直达；支持待处理/已处理/已驳回列表、查看被举报内容、无违规/删除内容/禁言/封禁操作
